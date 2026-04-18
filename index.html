@@ -581,15 +581,31 @@ document.getElementById("login-btn").addEventListener("click", async () => {
   if (!val) return;
   SECRET = val;
   const btn = document.getElementById("login-btn");
+  const errEl = document.getElementById("login-error");
   btn.disabled = true;
   btn.textContent = "Checking...";
+  errEl.style.display = "none";
   try {
-    await api("/users");
-    document.getElementById("login-screen").style.display = "none";
-    document.getElementById("app").style.display = "block";
-    loadUsers();
-  } catch {
-    document.getElementById("login-error").style.display = "block";
+    const res = await fetch(API_BASE + "/users", {
+      headers: { "Content-Type": "application/json", "x-admin-secret": SECRET },
+    });
+    const data = await res.json();
+    if (res.status === 401) {
+      errEl.textContent = "Invalid secret. Try again.";
+      errEl.style.display = "block";
+      SECRET = "";
+    } else if (!res.ok) {
+      errEl.textContent = `Error ${res.status}: ${data.error || "Unknown error"}`;
+      errEl.style.display = "block";
+      SECRET = "";
+    } else {
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      renderUsers(data.users);
+    }
+  } catch (e) {
+    errEl.textContent = `Network error: ${e.message}`;
+    errEl.style.display = "block";
     SECRET = "";
   } finally {
     btn.disabled = false;
