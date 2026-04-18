@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Brain — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #161719;
+    --border: #252729;
+    --border-hover: #3a3c40;
+    --text: #e8e9eb;
+    --text-dim: #6b6e74;
+    --text-mid: #9a9da3;
+    --accent: #4ade80;
+    --accent-dim: rgba(74,222,128,0.12);
+    --accent-border: rgba(74,222,128,0.3);
+    --danger: #f87171;
+    --danger-dim: rgba(248,113,113,0.1);
+    --warn: #fbbf24;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ── Login ── */
+  #login-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  .login-box {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .login-logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+
+  .login-logo span {
+    display: block;
+    font-size: 22px;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    margin-top: 4px;
+    font-family: var(--sans);
+    font-weight: 300;
+  }
+
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+  }
+
+  .field input::placeholder { color: var(--text-dim); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 9px 16px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0e0f11;
+    font-weight: 500;
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { background: #6ee7a0; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-mid);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--border-hover); color: var(--text); }
+
+  .btn-accent-ghost {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+  }
+  .btn-accent-ghost:hover { background: rgba(74,222,128,0.2); }
+
+  .btn-danger-ghost {
+    background: var(--danger-dim);
+    color: var(--danger);
+    border: 1px solid rgba(248,113,113,0.2);
+  }
+  .btn-danger-ghost:hover { background: rgba(248,113,113,0.18); }
+
+  .error-msg {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--danger);
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: var(--danger-dim);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: 4px;
+    display: none;
+  }
+
+  /* ── App shell ── */
+  #app { display: none; min-height: 100vh; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .topbar-brand {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .topbar-brand strong {
+    color: var(--accent);
+    display: block;
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-family: var(--sans);
+    font-weight: 500;
+  }
+
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+  .main { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  /* ── User cards ── */
+  .user-list { display: flex; flex-direction: column; gap: 1px; }
+
+  .user-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: start;
+    transition: border-color 0.15s;
+    margin-bottom: 8px;
+  }
+  .user-card:hover { border-color: var(--border-hover); }
+
+  .user-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .user-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .meta-item {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .badge-linked {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+  }
+
+  .badge-unlinked {
+    background: rgba(107,110,116,0.15);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .badge-pending {
+    background: rgba(251,191,36,0.1);
+    color: var(--warn);
+    border: 1px solid rgba(251,191,36,0.2);
+  }
+
+  .user-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    width: 100%;
+    max-width: 440px;
+    animation: modal-in 0.18s ease;
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  /* ── Invite result ── */
+  .invite-box {
+    background: var(--bg);
+    border: 1px solid var(--accent-border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-top: 16px;
+    display: none;
+  }
+  .invite-box.show { display: block; }
+
+  .invite-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .invite-command {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    word-break: break-all;
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .invite-expires {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .copy-btn {
+    margin-top: 10px;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    z-index: 200;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.2s ease;
+    max-width: 300px;
+  }
+  #toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  #toast.success { border-color: var(--accent-border); color: var(--accent); }
+  #toast.error   { border-color: rgba(248,113,113,0.3); color: var(--danger); }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  /* ── Loading ── */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 40px;
+    justify-content: center;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Login ── -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      Admin Console
+      <span>The Brain</span>
+    </div>
+    <div class="field">
+      <label>Admin Secret</label>
+      <input type="password" id="secret-input" placeholder="Enter your admin secret" autocomplete="current-password"/>
+    </div>
+    <button class="btn btn-primary" id="login-btn">Authenticate →</button>
+    <div class="error-msg" id="login-error">Invalid secret. Try again.</div>
+  </div>
+</div>
+
+<!-- ── App ── -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-brand">
+      Admin Console
+      <strong>The Brain</strong>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent-ghost" id="add-user-btn">+ Add User</button>
+      <button class="btn btn-ghost" id="logout-btn">Logout</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="section-header">
+      <div class="section-title">Users</div>
+      <button class="btn btn-ghost" id="refresh-btn">↻ Refresh</button>
+    </div>
+    <div id="user-list" class="user-list">
+      <div class="loading-row"><span class="spinner"></span> Loading users...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add User Modal ── -->
+<div class="modal-overlay" id="add-user-modal">
+  <div class="modal">
+    <div class="modal-title">Add New User</div>
+    <div class="field">
+      <label>Display Name *</label>
+      <input type="text" id="new-display-name" placeholder="e.g. Sarah K"/>
+    </div>
+    <div class="field">
+      <label>Full Name</label>
+      <input type="text" id="new-full-name" placeholder="e.g. Sarah Kamau"/>
+    </div>
+    <div class="field">
+      <label>Email *</label>
+      <input type="email" id="new-email" placeholder="sarah@example.com"/>
+    </div>
+    <div class="field">
+      <label>Timezone</label>
+      <select id="new-timezone">
+        <option value="Africa/Kampala">Africa/Kampala (EAT)</option>
+        <option value="Africa/Nairobi">Africa/Nairobi (EAT)</option>
+        <option value="Africa/Lagos">Africa/Lagos (WAT)</option>
+        <option value="Africa/Accra">Africa/Accra (GMT)</option>
+        <option value="Africa/Johannesburg">Africa/Johannesburg (SAST)</option>
+        <option value="Europe/London">Europe/London (GMT/BST)</option>
+        <option value="Europe/Paris">Europe/Paris (CET)</option>
+        <option value="America/New_York">America/New_York (ET)</option>
+        <option value="America/Los_Angeles">America/Los_Angeles (PT)</option>
+        <option value="Asia/Dubai">Asia/Dubai (GST)</option>
+      </select>
+    </div>
+    <div class="error-msg" id="add-user-error"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancel-add-btn">Cancel</button>
+      <button class="btn btn-primary" id="confirm-add-btn" style="width:auto">Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Invite Modal ── -->
+<div class="modal-overlay" id="invite-modal">
+  <div class="modal">
+    <div class="modal-title">Telegram Invite Link</div>
+    <p style="color:var(--text-mid);font-size:13px;line-height:1.6">
+      Send this command to the user. They paste it into the Telegram bot to link their account.<br><br>
+      The link expires in <strong style="color:var(--text)">7 days</strong>.
+    </p>
+    <div class="invite-box show" id="invite-result">
+      <div class="invite-label">Send this in Telegram</div>
+      <div class="invite-command" id="invite-command"></div>
+      <div class="invite-expires" id="invite-expires"></div>
+      <button class="btn btn-accent-ghost copy-btn" id="copy-invite-btn">Copy Command</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="close-invite-btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div id="toast"></div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const API_BASE = "https://zixysyctnynphstyvvgx.supabase.co/functions/v1/admin-api";
+let SECRET = "";
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+async function api(path, opts = {}) {
+  const res = await fetch(API_BASE + path, {
+    ...opts,
+    headers: {
+      "Content-Type": "application/json",
+      "x-admin-secret": SECRET,
+      ...(opts.headers || {}),
+    },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+let toastTimer;
+function toast(msg, type = "success") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 3000);
+}
+
+function fmtDate(iso) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric"
+  });
+}
+
+function fmtRelative(iso) {
+  if (!iso) return null;
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 2) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+// ── Login ────────────────────────────────────────────────────────────────────
+document.getElementById("login-btn").addEventListener("click", async () => {
+  const val = document.getElementById("secret-input").value.trim();
+  if (!val) return;
+  SECRET = val;
+  const btn = document.getElementById("login-btn");
+  btn.disabled = true;
+  btn.textContent = "Checking...";
+  try {
+    await api("/users");
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    loadUsers();
+  } catch {
+    document.getElementById("login-error").style.display = "block";
+    SECRET = "";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Authenticate →";
+  }
+});
+
+document.getElementById("secret-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("login-btn").click();
+});
+
+document.getElementById("logout-btn").addEventListener("click", () => {
+  SECRET = "";
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login-screen").style.display = "flex";
+  document.getElementById("secret-input").value = "";
+});
+
+// ── Load Users ───────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const list = document.getElementById("user-list");
+  list.innerHTML = `<div class="loading-row"><span class="spinner"></span> Loading users...</div>`;
+  try {
+    const { users } = await api("/users");
+    renderUsers(users);
+  } catch (e) {
+    list.innerHTML = `<div class="empty">Failed to load: ${e.message}</div>`;
+  }
+}
+
+function renderUsers(users) {
+  const list = document.getElementById("user-list");
+  if (!users || users.length === 0) {
+    list.innerHTML = `<div class="empty">No users yet. Add one above.</div>`;
+    return;
+  }
+
+  list.innerHTML = users.map(u => {
+    const session = u.telegram_sessions?.[0];
+    const linked = session?.is_active && session?.telegram_chat_id;
+    const hasPendingToken = u.telegram_link_token && !linked;
+    const lastSeen = session?.last_seen_at ? fmtRelative(session.last_seen_at) : null;
+
+    let badge;
+    if (linked) badge = `<span class="badge badge-linked">● Linked</span>`;
+    else if (hasPendingToken) badge = `<span class="badge badge-pending">⏳ Invite pending</span>`;
+    else badge = `<span class="badge badge-unlinked">Not linked</span>`;
+
+    return `
+    <div class="user-card" data-id="${u.id}">
+      <div>
+        <div class="user-name">${u.display_name || u.full_name || "Unnamed"} ${badge}</div>
+        <div class="user-meta">
+          <span class="meta-item">🆔 ${u.id.slice(0,8)}…</span>
+          ${linked ? `<span class="meta-item">💬 @${session.telegram_username || 'no username'}</span>` : ""}
+          ${lastSeen ? `<span class="meta-item">👁 ${lastSeen}</span>` : ""}
+          <span class="meta-item">📅 Joined ${fmtDate(u.created_at)}</span>
+        </div>
+      </div>
+      <div class="user-actions">
+        <button class="btn btn-accent-ghost" onclick="generateInvite('${u.id}')">
+          ${hasPendingToken ? "↻ New Invite" : "Invite"}
+        </button>
+        ${linked ? `<button class="btn btn-danger-ghost" onclick="deactivateSession('${u.id}', '${u.display_name}')">Unlink</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("refresh-btn").addEventListener("click", loadUsers);
+
+// ── Generate Invite ───────────────────────────────────────────────────────────
+async function generateInvite(userId) {
+  try {
+    const data = await api(`/users/${userId}/invite`, { method: "POST" });
+    document.getElementById("invite-command").textContent = `/start ${data.token}`;
+    document.getElementById("invite-expires").textContent = `Expires: ${fmtDate(data.expires_at)}`;
+    document.getElementById("invite-modal").classList.add("open");
+    loadUsers(); // refresh badge
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+document.getElementById("copy-invite-btn").addEventListener("click", () => {
+  const cmd = document.getElementById("invite-command").textContent;
+  navigator.clipboard.writeText(cmd).then(() => toast("Copied to clipboard"));
+});
+
+document.getElementById("close-invite-btn").addEventListener("click", () => {
+  document.getElementById("invite-modal").classList.remove("open");
+});
+
+// ── Deactivate Session ────────────────────────────────────────────────────────
+async function deactivateSession(userId, name) {
+  if (!confirm(`Unlink Telegram for ${name}? They will need a new invite to reconnect.`)) return;
+  try {
+    await api(`/users/${userId}/session`, { method: "DELETE" });
+    toast(`${name} unlinked`);
+    loadUsers();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+// ── Add User Modal ────────────────────────────────────────────────────────────
+document.getElementById("add-user-btn").addEventListener("click", () => {
+  document.getElementById("add-user-modal").classList.add("open");
+  document.getElementById("add-user-error").style.display = "none";
+  document.getElementById("new-display-name").focus();
+});
+
+document.getElementById("cancel-add-btn").addEventListener("click", () => {
+  document.getElementById("add-user-modal").classList.remove("open");
+});
+
+document.getElementById("confirm-add-btn").addEventListener("click", async () => {
+  const display_name = document.getElementById("new-display-name").value.trim();
+  const full_name    = document.getElementById("new-full-name").value.trim();
+  const email        = document.getElementById("new-email").value.trim();
+  const timezone     = document.getElementById("new-timezone").value;
+  const errEl        = document.getElementById("add-user-error");
+  const btn          = document.getElementById("confirm-add-btn");
+
+  errEl.style.display = "none";
+  if (!display_name || !email) {
+    errEl.textContent = "Display name and email are required.";
+    errEl.style.display = "block";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Creating...";
+
+  try {
+    const { user_id } = await api("/users", {
+      method: "POST",
+      body: JSON.stringify({ display_name, full_name, email, timezone }),
+    });
+    document.getElementById("add-user-modal").classList.remove("open");
+    toast(`${display_name} created`);
+    // Clear form
+    ["new-display-name","new-full-name","new-email"].forEach(id => document.getElementById(id).value = "");
+    loadUsers();
+    // Auto-generate invite
+    setTimeout(() => generateInvite(user_id), 600);
+  } catch (e) {
+    errEl.textContent = e.message;
+    errEl.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Create User";
+  }
+});
+
+// Close modals on overlay click
+document.querySelectorAll(".modal-overlay").forEach(overlay => {
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) overlay.classList.remove("open");
+  });
+});
+</script>
+</body>
+</html>
